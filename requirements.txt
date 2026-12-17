@@ -1,4 +1,4 @@
-"""Lightweight API runtime dependencies (no PyTorch/Transformers at inference)."""
+# Lightweight API runtime dependencies (no PyTorch/Transformers at inference).
 fastapi
 uvicorn
 pinecone
