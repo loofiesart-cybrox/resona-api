@@ -194,10 +194,13 @@ def get_optimized_image(
         resp.raise_for_status()
         webp_bytes = _encode_webp(resp.content, target_w)
 
-        target_dir.mkdir(parents=True, exist_ok=True)
-        tmp_file = disk_file.with_suffix(".webp.tmp")
-        tmp_file.write_bytes(webp_bytes)
-        tmp_file.replace(disk_file)
+        try:
+            target_dir.mkdir(parents=True, exist_ok=True)
+            tmp_file = disk_file.with_suffix(".webp.tmp")
+            tmp_file.write_bytes(webp_bytes)
+            tmp_file.replace(disk_file)
+        except OSError as exc:
+            logger.warning("Disk image cache write skipped for %s: %s", target_dir, exc)
         _mem_put(key, webp_bytes)
         return webp_bytes
     finally:

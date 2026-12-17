@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
 import threading
@@ -11,9 +12,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator, Literal, Optional
 
+logger = logging.getLogger(__name__)
+_FALLBACK_DB_PATH = Path(__file__).resolve().with_name("resona_taste.db")
 DEFAULT_DB_PATH = Path(
     os.environ.get("RESONA_DB_PATH", "").strip()
-    or str(Path(__file__).resolve().with_name("resona_taste.db"))
+    or str(_FALLBACK_DB_PATH)
 )
 _DB_LOCK = threading.Lock()
 
@@ -50,8 +53,22 @@ def _connect(db_path: Path) -> Iterator[sqlite3.Connection]:
 
 def init_db(db_path: Optional[Path] = None) -> None:
     """Create collector_profiles and taste_events tables if missing."""
+    global DEFAULT_DB_PATH
     target = db_path or DEFAULT_DB_PATH
-    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        if db_path is not None or target == _FALLBACK_DB_PATH:
+            raise
+        logger.warning(
+            "RESONA_DB_PATH parent %s is not writable (%s); falling back to %s",
+            target.parent,
+            exc,
+            _FALLBACK_DB_PATH,
+        )
+        DEFAULT_DB_PATH = _FALLBACK_DB_PATH
+        target = _FALLBACK_DB_PATH
+        target.parent.mkdir(parents=True, exist_ok=True)
     with _connect(target) as conn:
         conn.execute(
             """

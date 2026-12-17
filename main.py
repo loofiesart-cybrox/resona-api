@@ -43,17 +43,31 @@ PINECONE_API_KEY = os.environ.get("PINECONE_API_KEY", "").strip()
 PINECONE_INDEX = os.environ.get("PINECONE_INDEX", "resona-base-pilot").strip() or "resona-base-pilot"
 PINECONE_NAMESPACE = os.environ.get("PINECONE_NAMESPACE", "renaiss-live").strip() or "renaiss-live"
 
-_RAW_CORS_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get("CORS_ORIGINS", "*").split(",")
-    if origin.strip()
-]
-_LOCAL_ORIGIN_REGEX = r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"
-_CORS_ORIGINS = [o for o in _RAW_CORS_ORIGINS if o != "*"]
-_CORS_REGEX = (
-    r"^https?://.*$"
-    if "*" in _RAW_CORS_ORIGINS
-    else _LOCAL_ORIGIN_REGEX
+def _build_cors_config(
+    raw_origins: str,
+    extra_origin_regex: str = "",
+) -> tuple[list[str], str]:
+    """Normalize CORS_ORIGINS (stripping trailing slashes) and build origin regex."""
+    parsed = [
+        origin.strip().rstrip("/")
+        for origin in raw_origins.split(",")
+        if origin.strip()
+    ]
+    local_regex = r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"
+    if "*" in parsed:
+        return [o for o in parsed if o != "*"], r"^https?://.*$"
+
+    regex_parts = [local_regex]
+    cleaned_extra = extra_origin_regex.strip()
+    if cleaned_extra:
+        regex_parts.append(cleaned_extra)
+    combined_regex = "|".join(f"(?:{part})" for part in regex_parts) if len(regex_parts) > 1 else regex_parts[0]
+    return parsed, combined_regex
+
+
+_CORS_ORIGINS, _CORS_REGEX = _build_cors_config(
+    os.environ.get("CORS_ORIGINS", "https://resona-widget.vercel.app"),
+    os.environ.get("CORS_ORIGIN_REGEX", ""),
 )
 
 MoodType = Literal[

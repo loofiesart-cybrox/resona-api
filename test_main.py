@@ -468,6 +468,32 @@ class TestStage2Api(unittest.TestCase):
                 api_main._pinecone_call_with_retry(always_timeout)
         self.assertEqual(ctx.exception.status_code, 504)
 
+    def test_cors_config_normalizes_origins_and_preview_regex(self) -> None:
+        origins, regex = api_main._build_cors_config(
+            "https://resona-widget.vercel.app/, https://custom.example.com/ ",
+            r"^https://resona-widget(-[a-z0-9-]+)?\.vercel\.app$",
+        )
+        self.assertEqual(
+            origins,
+            ["https://resona-widget.vercel.app", "https://custom.example.com"],
+        )
+        import re
+        self.assertIsNotNone(re.match(regex, "http://localhost:5173"))
+        self.assertIsNotNone(re.match(regex, "https://resona-widget-abc123.vercel.app"))
+        self.assertIsNone(re.match(regex, "https://evil.example.com"))
+
+    def test_storage_init_db_falls_back_on_unwritable_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fallback_db = Path(tmp) / "fallback_taste.db"
+            unwritable = Path("/nonexistent_root_dir/resona_taste.db")
+            with (
+                patch.object(storage, "DEFAULT_DB_PATH", unwritable),
+                patch.object(storage, "_FALLBACK_DB_PATH", fallback_db),
+                patch.object(Path, "mkdir", side_effect=[PermissionError("read-only"), None]),
+            ):
+                storage.init_db()
+                self.assertEqual(storage.DEFAULT_DB_PATH, fallback_db)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
