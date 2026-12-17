@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: resona-api
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    disk:
+      name: resona-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: PINECONE_INDEX
+        value: resona-base-pilot
+      - key: PINECONE_NAMESPACE
+        value: renaiss-live
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: RESONA_DB_PATH
+        value: /data/resona_taste.db
+      - key: RESONA_IMAGE_CACHE_DIR
+        value: /data/image_cache

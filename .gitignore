@@ -1,0 +1,10 @@
+.env
+.env*.local
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+.image_cache/
+.DS_Store

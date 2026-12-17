@@ -1,4 +1,10 @@
+"""Lightweight API runtime dependencies (no PyTorch/Transformers at inference)."""
 fastapi
 uvicorn
 pinecone
+pydantic
+numpy
+python-dotenv
 requests
+httpx
+Pillow
